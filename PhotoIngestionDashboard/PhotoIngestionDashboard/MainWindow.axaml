@@ -1,0 +1,900 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:PhotoIngestionDashboard"
+        xmlns:conv="clr-namespace:PhotoIngestionDashboard.Converters"
+        xmlns:doc="clr-namespace:Avalonia.Controls.Documents;assembly=Avalonia.Controls"
+        xmlns:models="clr-namespace:PhotoIngestionDashboard.Models"
+        x:Class="PhotoIngestionDashboard.MainWindow"
+        x:DataType="local:MainWindow"
+        mc:Ignorable="d"
+        Width="1200" Height="800"
+        MinWidth="1000" MinHeight="700"
+        Title="IngestPro"
+        DataContext="{Binding RelativeSource={RelativeSource Self}}"
+        xmlns:primitives="clr-namespace:Avalonia.Controls.Primitives;assembly=Avalonia.Controls"
+        Background="#F8FAFC">
+
+	<!-- RESOURCES -->
+	<Window.Resources>
+		<!-- Converters -->
+		<conv:SubtractConverter x:Key="SubtractConverter"/>
+		<conv:FilePathToImageConverter x:Key="FilePathToImageConverter"/>
+		<conv:FilePathToFileNameConverter x:Key="FilePathToFileNameConverter"/>
+		<conv:BooleanConverter x:Key="BooleanConverter"/>
+		<conv:HeroHeightConverter x:Key="HeroHeightConverter"/>
+
+		<!-- Modern refined color palette -->
+		<SolidColorBrush x:Key="PrimaryBrush" Color="#3B82F6"/>
+		<SolidColorBrush x:Key="PrimaryDark" Color="#2563EB"/>
+		<SolidColorBrush x:Key="PrimaryLight" Color="#60A5FA"/>
+		<SolidColorBrush x:Key="BackgroundBrush" Color="#F8FAFC"/>
+		<SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+		<SolidColorBrush x:Key="BorderBrush" Color="#E2E8F0"/>
+		<SolidColorBrush x:Key="TextPrimary" Color="#0F172A"/>
+		<SolidColorBrush x:Key="TextSecondary" Color="#64748B"/>
+		<SolidColorBrush x:Key="TextTertiary" Color="#94A3B8"/>
+		<SolidColorBrush x:Key="AccentGreen" Color="#10B981"/>
+		<SolidColorBrush x:Key="AccentRed" Color="#EF4444"/>
+		<SolidColorBrush x:Key="AccentOrange" Color="#F59E0B"/>
+
+		<!-- Smooth gradient for header -->
+		<LinearGradientBrush x:Key="HeaderGradient" StartPoint="0%,0%" EndPoint="100%,100%">
+			<GradientStop Color="#3B82F6" Offset="0"/>
+			<GradientStop Color="#2563EB" Offset="0.5"/>
+			<GradientStop Color="#1D4ED8" Offset="1"/>
+		</LinearGradientBrush>
+	</Window.Resources>
+
+	<!-- STYLES -->
+	<Window.Styles>
+		<!-- Navigation buttons with smooth transitions -->
+		<Style Selector="Button.navButton">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="FontWeight" Value="Medium"/>
+			<Setter Property="HorizontalContentAlignment" Value="Left"/>
+			<Setter Property="Padding" Value="14,10"/>
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="Margin" Value="0,2"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<BrushTransition Property="Background" Duration="0:0:0.2"/>
+					<TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15"/>
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="Button.navButton:pointerover">
+			<Setter Property="Background" Value="#F1F5F9"/>
+		</Style>
+		<Style Selector="Button.navButton.selected">
+			<Setter Property="Background" Value="#EFF6FF"/>
+			<Setter Property="Foreground" Value="{StaticResource PrimaryBrush}"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+
+		<!-- Modern primary buttons with elevation -->
+		<Style Selector="Button.primaryButton">
+			<Setter Property="Background" Value="{StaticResource PrimaryBrush}"/>
+			<Setter Property="Foreground" Value="White"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Padding" Value="18,11"/>
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<BrushTransition Property="Background" Duration="0:0:0.15"/>
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="Button.primaryButton:pointerover">
+			<Setter Property="Background" Value="{StaticResource PrimaryLight}"/>
+		</Style>
+		<Style Selector="Button.primaryButton:pressed">
+			<Setter Property="Background" Value="{StaticResource PrimaryDark}"/>
+		</Style>
+
+		<!-- Secondary buttons -->
+		<Style Selector="Button.secondaryButton">
+			<Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+			<Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="FontWeight" Value="Medium"/>
+			<Setter Property="Padding" Value="16,10"/>
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+			<Setter Property="BorderThickness" Value="1.5"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<BrushTransition Property="Background" Duration="0:0:0.15"/>
+					<BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="Button.secondaryButton:pointerover">
+			<Setter Property="Background" Value="#F8FAFC"/>
+			<Setter Property="BorderBrush" Value="{StaticResource TextSecondary}"/>
+		</Style>
+
+		<!-- Logout button style -->
+		<Style Selector="Button.logoutButton">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="White"/>
+			<Setter Property="FontSize" Value="13"/>
+			<Setter Property="FontWeight" Value="Medium"/>
+			<Setter Property="Padding" Value="12,8"/>
+			<Setter Property="CornerRadius" Value="8"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="BorderBrush" Value="#FFFFFF30"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<BrushTransition Property="Background" Duration="0:0:0.15"/>
+					<BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="Button.logoutButton:pointerover">
+			<Setter Property="Background" Value="#FFFFFF15"/>
+			<Setter Property="BorderBrush" Value="#FFFFFF50"/>
+		</Style>
+
+		<!-- Modern form controls -->
+		<Style Selector="DatePicker">
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+			<Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+			<Setter Property="BorderThickness" Value="1.5"/>
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="Padding" Value="14,10"/>
+			<Setter Property="MinWidth" Value="300"/>
+		</Style>
+
+		<Style Selector="ComboBox">
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+			<Setter Property="BorderThickness" Value="1.5"/>
+			<Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+			<Setter Property="Padding" Value="14,10"/>
+			<Setter Property="FontSize" Value="14"/>
+		</Style>
+
+		<Style Selector="TextBox">
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+			<Setter Property="BorderThickness" Value="1.5"/>
+			<Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+			<Setter Property="Padding" Value="14,10"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+			<Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+			<Setter Property="BorderThickness" Value="2"/>
+		</Style>
+
+		<!-- Hamburger toggle -->
+		<Style Selector="ToggleButton#HamburgerButton">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+			<Setter Property="Width" Value="36"/>
+			<Setter Property="Height" Value="36"/>
+			<Setter Property="CornerRadius" Value="8"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<BrushTransition Property="Background" Duration="0:0:0.15"/>
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="ToggleButton#HamburgerButton:pointerover">
+			<Setter Property="Background" Value="#F1F5F9"/>
+		</Style>
+
+		<!-- Nav icons and labels -->
+		<Style Selector="TextBlock.navIcon">
+			<Setter Property="FontSize" Value="18"/>
+			<Setter Property="VerticalAlignment" Value="Center"/>
+		</Style>
+		<Style Selector="TextBlock.navLabel">
+			<Setter Property="VerticalAlignment" Value="Center"/>
+		</Style>
+
+		<!-- Modern card with refined shadow -->
+		<Style Selector="Border.card">
+			<Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+			<Setter Property="CornerRadius" Value="16"/>
+			<Setter Property="Padding" Value="28"/>
+			<Setter Property="BoxShadow" Value="0 1 3 0 #08000000, 0 1 2 -1 #08000000"/>
+		</Style>
+	</Window.Styles>
+
+	<!-- ROOT CONTAINER -->
+	<Grid>
+
+		<!-- MAIN APPLICATION LAYOUT -->
+		<Grid x:Name="MainGrid" RowDefinitions="Auto,*,Auto">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="240"/>
+				<ColumnDefinition Width="*"/>
+			</Grid.ColumnDefinitions>
+
+			<!-- SLEEK MODERN HEADER -->
+			<Border x:Name="HeaderBorder"
+					Grid.Row="0" Grid.ColumnSpan="2"
+					Background="{StaticResource HeaderGradient}"
+					Padding="28,18"
+					IsVisible="False"
+					BoxShadow="0 2 4 0 #10000000">
+				<Grid ColumnDefinitions="Auto,*,Auto,Auto">
+					<!-- Logo -->
+					<Image Grid.Column="0"
+						   Source="/Assets/IngestPro_Full.png"
+						   Width="150"
+						   HorizontalAlignment="Left"
+						   VerticalAlignment="Center"
+						   Margin="0,0,24,0"/>
+
+					<!-- User Welcome (Center) -->
+					<StackPanel Grid.Column="1"
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								Spacing="6">
+						<TextBlock Text="{Binding UserDisplayName, StringFormat='Welcome, {0}'}"
+								   FontSize="17"
+								   FontWeight="SemiBold"
+								   Foreground="White"
+								   HorizontalAlignment="Center"
+								   TextTrimming="CharacterEllipsis"
+								   MaxWidth="400"/>
+						<Border Background="#FFFFFF20"
+								CornerRadius="12"
+								Padding="10,4"
+								HorizontalAlignment="Center">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<TextBlock Text="📍"
+										   FontSize="12"
+										   VerticalAlignment="Center"/>
+								<TextBlock Text="{Binding UserHub}"
+										   FontSize="13"
+										   FontWeight="SemiBold"
+										   Foreground="White"
+										   VerticalAlignment="Center"/>
+							</StackPanel>
+						</Border>
+					</StackPanel>
+
+					<!-- Online/Offline Status -->
+					<Border Grid.Column="2"
+							Background="#FFFFFF20"
+							CornerRadius="10"
+							Padding="12,8"
+							Margin="0,0,12,0"
+							VerticalAlignment="Center">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<Ellipse Width="8" Height="8"
+									 Fill="{Binding IsOnline, Converter={StaticResource BooleanConverter}, ConverterParameter=OnlineColor}"
+									 VerticalAlignment="Center"/>
+							<TextBlock Text="{Binding ConnectionStatusText}"
+									   FontSize="13"
+									   FontWeight="Medium"
+									   Foreground="White"/>
+						</StackPanel>
+					</Border>
+
+					<!-- Logout Button -->
+					<Button Grid.Column="3"
+							x:Name="LogoutButton"
+							Classes="logoutButton"
+							VerticalAlignment="Center"
+							ToolTip.Tip="Sign out">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<TextBlock Text="⏻" FontSize="14"/>
+							<TextBlock Text="Logout"/>
+						</StackPanel>
+					</Button>
+				</Grid>
+			</Border>
+
+			<!-- CLEAN NAVIGATION SIDEBAR -->
+			<Border Grid.Row="1" Grid.Column="0"
+					Background="{StaticResource SurfaceBrush}"
+					BorderBrush="{StaticResource BorderBrush}"
+					BorderThickness="0,0,1,0">
+				<StackPanel x:Name="SidePanel" Spacing="4" Margin="16,16,16,24">
+					<ToggleButton x:Name="HamburgerButton"
+								  HorizontalAlignment="Left"
+								  Margin="0,0,0,16"
+								  ToolTip.Tip="Collapse/Expand menu">
+						<TextBlock Text="☰" FontSize="18"/>
+					</ToggleButton>
+
+					<Button x:Name="DashboardButton" Height="44" Classes="navButton">
+						<StackPanel Orientation="Horizontal" Spacing="12">
+							<TextBlock Classes="navIcon" Text="🏠"/>
+							<TextBlock Classes="navLabel" Text="Dashboard"/>
+						</StackPanel>
+					</Button>
+
+					<Button x:Name="ImportPhotosButton" Height="44" Classes="navButton">
+						<StackPanel Orientation="Horizontal" Spacing="12">
+							<TextBlock Classes="navIcon" Text="📸"/>
+							<TextBlock Classes="navLabel" Text="Import Photos"/>
+						</StackPanel>
+					</Button>
+
+					<Button x:Name="CullingButton" Height="44" Classes="navButton">
+						<StackPanel Orientation="Horizontal" Spacing="12">
+							<TextBlock Classes="navIcon" Text="✂"/>
+							<TextBlock Classes="navLabel" Text="Sorting/Culling"/>
+						</StackPanel>
+					</Button>
+
+					<Button x:Name="SettingsButton" Height="44" Classes="navButton">
+						<StackPanel Orientation="Horizontal" Spacing="12">
+							<TextBlock Classes="navIcon" Text="⚙"/>
+							<TextBlock Classes="navLabel" Text="Settings"/>
+						</StackPanel>
+					</Button>
+
+					<!-- Market Selection Card -->
+					<Border Classes="card" Margin="0,20,0,0" Padding="16">
+						<StackPanel Spacing="12">
+							<TextBlock Text="Market"
+									   FontSize="13"
+									   FontWeight="SemiBold"
+									   Foreground="{StaticResource TextPrimary}"/>
+							<ComboBox x:Name="CullingMarketComboBox"
+									  SelectedIndex="0"
+									  HorizontalAlignment="Stretch">
+								<x:String>Sports</x:String>
+								<x:String>Grads</x:String>
+								<x:String>SP/Undergrads</x:String>
+								<x:String>Greeks</x:String>
+								<x:String>Events</x:String>
+							</ComboBox>
+
+							<!-- Event Time -->
+							<StackPanel x:Name="EventTimePanel" Spacing="8" IsVisible="False">
+								<TextBlock Text="Event Time" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+								<ToggleButton x:Name="EventTimeToggle" HorizontalAlignment="Stretch" Content="Pick time…"/>
+								<Popup x:Name="EventTimePopup"
+									   PlacementTarget="{Binding ElementName=EventTimeToggle}"
+									   Placement="Bottom"
+									   IsLightDismissEnabled="True"
+									   IsOpen="{Binding IsChecked, ElementName=EventTimeToggle}">
+									<Border Background="White"
+											CornerRadius="12"
+											Padding="16"
+											BoxShadow="0 10 15 -3 #0F000000, 0 4 6 -2 #0D000000">
+										<StackPanel Orientation="Horizontal" Spacing="8">
+											<ComboBox x:Name="HourPart" Width="60"/>
+											<TextBlock Text=":" VerticalAlignment="Center" FontSize="18" FontWeight="Bold"/>
+											<ComboBox x:Name="MinutePart" Width="60"/>
+											<ComboBox x:Name="AmPmPart" Width="60"/>
+										</StackPanel>
+									</Border>
+								</Popup>
+								<Button x:Name="ClearTimeButton"
+										Content="Clear"
+										HorizontalAlignment="Stretch"
+										Classes="secondaryButton"/>
+							</StackPanel>
+						</StackPanel>
+					</Border>
+				</StackPanel>
+			</Border>
+
+			<!-- MAIN CONTENT AREA -->
+			<Grid Grid.Row="1" Grid.Column="1" Background="{StaticResource BackgroundBrush}">
+				<ScrollViewer Padding="36,28" VerticalScrollBarVisibility="Auto">
+					<StackPanel Spacing="28" MinHeight="600">
+
+						<!-- DASHBOARD PAGE -->
+						<Grid x:Name="DashboardPage" IsVisible="False">
+							<StackPanel Spacing="36" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="650">
+								<Border Classes="card" Padding="56,48">
+									<StackPanel Spacing="28">
+										<TextBlock Text="Welcome"
+												   FontSize="36"
+												   FontWeight="Bold"
+												   Foreground="{StaticResource TextPrimary}"
+												   HorizontalAlignment="Center"
+												   LetterSpacing="0.5"/>
+										<Image Source="/Assets/IngestPro_Full.png"
+											   Width="380"
+											   HorizontalAlignment="Center"
+											   Margin="0,8"/>
+										<TextBlock Text="Select a date and event to begin"
+												   FontSize="15"
+												   Foreground="{StaticResource TextSecondary}"
+												   HorizontalAlignment="Center"/>
+
+										<Separator Background="{StaticResource BorderBrush}" Margin="0,12" Height="1"/>
+
+										<StackPanel Spacing="20">
+											<StackPanel Spacing="8">
+												<TextBlock Text="Event Date"
+														   FontSize="13"
+														   FontWeight="SemiBold"
+														   Foreground="{StaticResource TextPrimary}"/>
+												<DatePicker x:Name="EventDatePicker"
+															HorizontalAlignment="Stretch"/>
+											</StackPanel>
+
+											<StackPanel Spacing="8">
+												<TextBlock Text="Select Event"
+														   FontSize="13"
+														   FontWeight="SemiBold"
+														   Foreground="{StaticResource TextPrimary}"/>
+												<ComboBox x:Name="EventComboBox"
+														  PlaceholderText="Choose an event..."
+														  HorizontalAlignment="Stretch"/>
+											</StackPanel>
+
+											<Button x:Name="StartImportNavButton"
+													Content="Start Import"
+													Classes="primaryButton"
+													HorizontalAlignment="Stretch"
+													Height="48"
+													Margin="0,12,0,0"/>
+
+											<Button x:Name="RetryTeamUpButton"
+													Content="Retry TeamUp Connection"
+													Classes="secondaryButton"
+													HorizontalAlignment="Stretch"/>
+										</StackPanel>
+									</StackPanel>
+								</Border>
+							</StackPanel>
+						</Grid>
+
+						<!-- IMPORT PHOTOS PAGE -->
+						<StackPanel x:Name="ImportPhotosPage" Spacing="24" IsVisible="False">
+							<!-- Photographer Name -->
+							<Border Classes="card">
+								<StackPanel Spacing="14">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<TextBlock Text="Photographer Name"
+												   FontSize="15"
+												   FontWeight="SemiBold"
+												   Foreground="{StaticResource TextPrimary}"/>
+										<TextBlock Text="*"
+												   Foreground="{StaticResource AccentRed}"
+												   FontSize="15"
+												   FontWeight="Bold"
+												   ToolTip.Tip="Required to proceed"/>
+									</StackPanel>
+									<TextBox x:Name="PhotographerTextBox"
+											 Watermark="Enter photographer name"
+											 HorizontalAlignment="Stretch"/>
+									<TextBlock Text="Required to proceed to Sorting/Culling"
+											   FontSize="12"
+											   Foreground="{StaticResource AccentRed}"
+											   Opacity="0.9"/>
+								</StackPanel>
+							</Border>
+
+							<!-- SD Card Details -->
+							<Border Classes="card">
+								<StackPanel Spacing="18">
+									<TextBlock Text="SD Card Details"
+											   FontSize="15"
+											   FontWeight="SemiBold"
+											   Foreground="{StaticResource TextPrimary}"/>
+
+									<Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+										  ColumnDefinitions="Auto,Auto,Auto"
+										  ColumnSpacing="14"
+										  RowSpacing="14">
+
+										<!-- SD Card Directory -->
+										<TextBlock Grid.Row="0" Grid.Column="0"
+												   Text="SD Card Directory"
+												   VerticalAlignment="Center"
+												   FontSize="13"
+												   Foreground="{StaticResource TextSecondary}"/>
+										<TextBox x:Name="SdDirectoryTextBox"
+												 Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2"
+												 Watermark="e.g. G:\DCIM"
+												 MinWidth="420"/>
+
+										<!-- Buttons -->
+										<Button x:Name="BrowseSDDirectoryButton"
+												Grid.Row="1" Grid.Column="0"
+												Content="Browse"
+												Classes="secondaryButton"
+												Width="120"/>
+										<Button x:Name="RefreshSDButton"
+												Grid.Row="1" Grid.Column="1"
+												Content="Refresh"
+												Classes="secondaryButton"
+												Width="120"/>
+
+										<!-- SD Card Name -->
+										<TextBlock Grid.Row="2" Grid.Column="0"
+												   Margin="0,8,0,0"
+												   VerticalAlignment="Center"
+												   FontSize="13"
+												   Foreground="{StaticResource TextSecondary}">
+											<TextBlock.Inlines>
+												<doc:Run Text="SD Card Name"/>
+												<doc:Run Text=" *" Foreground="#EF4444" FontWeight="Bold"/>
+											</TextBlock.Inlines>
+										</TextBlock>
+										<TextBox x:Name="SdCardNameTextBox"
+												 Grid.Row="3" Grid.ColumnSpan="3"
+												 Watermark="e.g. SD-01"
+												 HorizontalAlignment="Stretch"/>
+
+										<!-- Detected Cards -->
+										<TextBlock Grid.Row="4" Grid.Column="0"
+												   Text="Detected SD Cards"
+												   Margin="0,12,0,0"
+												   FontSize="13"
+												   Foreground="{StaticResource TextSecondary}"/>
+										<TextBlock x:Name="TotalImagesLabel"
+												   Grid.Row="4" Grid.Column="2"
+												   Margin="0,12,0,0"
+												   Text="{Binding ImageStats.DisplayText}"
+												   HorizontalAlignment="Right"
+												   FontSize="13"
+												   Foreground="{StaticResource TextSecondary}"/>
+
+										<!-- SD Card List -->
+										<ItemsControl Grid.Row="5" Grid.ColumnSpan="3"
+													  x:Name="SDCardList"
+													  ItemsSource="{Binding DetectedSDCards}">
+											<ItemsControl.ItemTemplate>
+												<DataTemplate DataType="local:SDCardInfo">
+													<Border Background="#F8FAFC"
+															CornerRadius="10"
+															Padding="14"
+															Margin="0,6">
+														<Grid ColumnDefinitions="Auto,*,Auto">
+															<RadioButton Grid.Column="0"
+																		 GroupName="SdCards"
+																		 IsChecked="{Binding IsSelected, Mode=TwoWay}"
+																		 VerticalAlignment="Center"/>
+															<TextBlock Grid.Column="1"
+																	   Text="{Binding Path}"
+																	   VerticalAlignment="Center"
+																	   FontSize="13"
+																	   Margin="14,0"/>
+															<CheckBox Grid.Column="2"
+																	  IsChecked="{Binding IsBackup, Mode=TwoWay}"
+																	  Content="Backup SD"
+																	  VerticalAlignment="Center"/>
+														</Grid>
+													</Border>
+												</DataTemplate>
+											</ItemsControl.ItemTemplate>
+										</ItemsControl>
+									</Grid>
+
+									<TextBlock Text="Photographer Name and SD Card Name are required"
+											   FontSize="12"
+											   Foreground="{StaticResource TextSecondary}"
+											   Margin="0,8,0,0"/>
+								</StackPanel>
+							</Border>
+						</StackPanel>
+
+						<!-- CULLING PAGE -->
+						<StackPanel x:Name="CullingPage" Spacing="24" IsVisible="False">
+							<Slider x:Name="ThumbnailSizeSlider"
+									Minimum="80" Maximum="320" Value="150"
+									Width="300" HorizontalAlignment="Right"
+									IsVisible="False"/>
+
+							<WrapPanel x:Name="CullingButtonsPanel"
+									   HorizontalAlignment="Center"
+									   Margin="0,0,0,16"/>
+
+							<StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
+								<TextBlock Text="Filter:"
+										   VerticalAlignment="Center"
+										   FontWeight="SemiBold"
+										   FontSize="14"
+										   Foreground="{StaticResource TextPrimary}"/>
+								<ComboBox x:Name="FilterComboBox"
+										  Width="220"
+										  PlaceholderText="All / Unselected / …"/>
+							</StackPanel>
+
+							<!-- PREVIEW CARD -->
+							<Border Classes="card"
+									Padding="24"
+									HorizontalAlignment="Stretch"
+									Height="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Height, Converter={StaticResource SubtractConverter}, ConverterParameter=260}">
+								<DockPanel LastChildFill="True">
+									<!-- Header -->
+									<Border DockPanel.Dock="Top"
+											Padding="0,0,0,18"
+											Margin="0,0,0,18"
+											BorderBrush="{StaticResource BorderBrush}"
+											BorderThickness="0,0,0,1">
+										<Grid ColumnDefinitions="*,Auto">
+											<TextBlock Grid.Column="0"
+													   Text="Image Previews"
+													   FontSize="17"
+													   FontWeight="SemiBold"
+													   Foreground="{StaticResource TextPrimary}"/>
+											<TextBlock Grid.Column="1"
+													   Foreground="{StaticResource TextSecondary}"
+													   FontSize="14">
+												<TextBlock.Text>
+													<MultiBinding StringFormat="{}{0} of {1} Tagged">
+														<Binding Path="TaggedCount"/>
+														<Binding Path="ImageStats.Total"/>
+													</MultiBinding>
+												</TextBlock.Text>
+											</TextBlock>
+										</Grid>
+									</Border>
+
+									<!-- Body -->
+									<Grid>
+										<!-- Grid View -->
+										<Border x:Name="ThumbGridView" IsVisible="True">
+											<ListBox x:Name="FilePreviewItems"
+													 Background="Transparent"
+													 ItemsSource="{Binding PreviewFiles}"
+													 SelectedItem="{Binding SelectedPreviewItem, Mode=TwoWay}"
+													 SelectionMode="Multiple">
+												<ListBox.ItemsPanel>
+													<ItemsPanelTemplate>
+														<WrapPanel Orientation="Horizontal"/>
+													</ItemsPanelTemplate>
+												</ListBox.ItemsPanel>
+												<ListBox.ItemTemplate>
+													<DataTemplate DataType="models:FilePreviewItem">
+														<Border Background="{Binding HighlightColor, FallbackValue=White}"
+																BorderBrush="{StaticResource BorderBrush}"
+																BorderThickness="1.5"
+																CornerRadius="12"
+																Margin="8"
+																Width="{Binding ElementName=ThumbnailSizeSlider, Path=Value}"
+																AttachedToVisualTree="ThumbnailContainer_AttachedToVisualTree">
+															<StackPanel>
+																<Image Source="{Binding Thumbnail}"
+																	   Stretch="Uniform"
+																	   Width="{Binding ElementName=ThumbnailSizeSlider, Path=Value}"
+																	   Height="{Binding ElementName=ThumbnailSizeSlider, Path=Value}"
+																	   RenderOptions.BitmapInterpolationMode="HighQuality"/>
+																<TextBlock Text="{Binding FilePath, Converter={StaticResource FilePathToFileNameConverter}}"
+																		   HorizontalAlignment="Center"
+																		   TextWrapping="Wrap"
+																		   MaxWidth="{Binding ElementName=ThumbnailSizeSlider, Path=Value}"
+																		   FontSize="11"
+																		   Margin="6,4"/>
+																<TextBlock Text="{Binding ShotType, FallbackValue='None'}"
+																		   HorizontalAlignment="Center"
+																		   FontSize="10"
+																		   Foreground="{StaticResource TextSecondary}"
+																		   Margin="0,0,0,6"/>
+															</StackPanel>
+														</Border>
+													</DataTemplate>
+												</ListBox.ItemTemplate>
+											</ListBox>
+										</Border>
+
+										<!-- Filmstrip View -->
+										<Grid x:Name="FilmstripView" IsVisible="False">
+											<Grid.RowDefinitions>
+												<RowDefinition Height="*"/>
+												<RowDefinition Height="8"/>
+												<RowDefinition Height="160" MinHeight="80" MaxHeight="500"/>
+											</Grid.RowDefinitions>
+
+											<Border Grid.Row="0"
+													x:Name="HeroViewport"
+													Background="#101010"
+													CornerRadius="14"
+													ClipToBounds="True">
+												<Grid>
+													<Image x:Name="HeroImage"
+														   Source="{Binding HeroBitmap}"
+														   Stretch="Uniform"
+														   RenderOptions.BitmapInterpolationMode="HighQuality"/>
+													<Border Background="#66000000"
+															CornerRadius="14"
+															IsVisible="{Binding IsHeroLoading}">
+														<TextBlock Text="Loading…"
+																   Foreground="White"
+																   FontSize="16"
+																   FontWeight="SemiBold"
+																   HorizontalAlignment="Center"
+																   VerticalAlignment="Center"/>
+													</Border>
+												</Grid>
+											</Border>
+
+											<GridSplitter Grid.Row="1"
+														  ResizeDirection="Rows"
+														  ShowsPreview="True"
+														  Background="{StaticResource BorderBrush}"
+														  HorizontalAlignment="Stretch"
+														  Height="8"
+														  Cursor="SizeNorthSouth"/>
+
+											<Border Grid.Row="2"
+													Padding="10"
+													Background="#1a1a1a"
+													CornerRadius="12">
+												<ScrollViewer HorizontalScrollBarVisibility="Auto"
+															  VerticalScrollBarVisibility="Disabled">
+													<ListBox x:Name="FilmstripListBox"
+															 ItemsSource="{Binding PreviewFiles}"
+															 SelectionMode="Single"
+															 SelectedItem="{Binding SelectedPreviewItem, Mode=TwoWay}">
+														<ListBox.ItemsPanel>
+															<ItemsPanelTemplate>
+																<VirtualizingStackPanel Orientation="Horizontal"/>
+															</ItemsPanelTemplate>
+														</ListBox.ItemsPanel>
+														<ListBox.Styles>
+															<Style Selector="ListBoxItem:selected">
+																<Setter Property="BorderBrush" Value="#ffd24d"/>
+																<Setter Property="BorderThickness" Value="3"/>
+															</Style>
+														</ListBox.Styles>
+														<ListBox.ItemTemplate>
+															<DataTemplate DataType="models:FilePreviewItem">
+																<Border Padding="4"
+																		Background="{Binding HighlightColor, FallbackValue=Transparent}"
+																		CornerRadius="8"
+																		AttachedToVisualTree="ThumbnailContainer_AttachedToVisualTree">
+																	<Image Source="{Binding Thumbnail}"
+																		   Width="110"
+																		   Height="110"
+																		   Stretch="UniformToFill"/>
+																</Border>
+															</DataTemplate>
+														</ListBox.ItemTemplate>
+													</ListBox>
+												</ScrollViewer>
+											</Border>
+										</Grid>
+									</Grid>
+								</DockPanel>
+							</Border>
+						</StackPanel>
+
+						<!-- SETTINGS PAGE -->
+						<StackPanel x:Name="SettingsPage" Spacing="24" IsVisible="False">
+							<TextBlock Text="Settings"
+									   FontSize="32"
+									   FontWeight="Bold"
+									   Foreground="{StaticResource TextPrimary}"
+									   LetterSpacing="0.5"/>
+
+							<Border Classes="card">
+								<StackPanel Spacing="14">
+									<TextBlock Text="Backup Directory"
+											   FontSize="15"
+											   FontWeight="SemiBold"
+											   Foreground="{StaticResource TextPrimary}"/>
+									<StackPanel Orientation="Horizontal" Spacing="14">
+										<TextBox x:Name="SettingsBackupDirectoryTextBox"
+												 Watermark="Enter backup directory path"
+												 Width="480"/>
+										<Button x:Name="SettingsBrowseBackupDirectoryButton"
+												Content="Browse"
+												Classes="secondaryButton"/>
+									</StackPanel>
+								</StackPanel>
+							</Border>
+
+							<Border Classes="card">
+								<StackPanel Spacing="14">
+									<TextBlock Text="Logs &amp; Diagnostics"
+											   FontSize="15"
+											   FontWeight="SemiBold"
+											   Foreground="{StaticResource TextPrimary}"/>
+									<StackPanel Orientation="Horizontal" Spacing="14">
+										<Button x:Name="ShowLogsButton"
+												Content="Show Logs"
+												Classes="secondaryButton"/>
+										<Button x:Name="DownloadLogsButton"
+												Content="Download Logs"
+												Classes="secondaryButton"/>
+										<Button x:Name="SecondaryUploadButton"
+												Content="Upload"
+												IsVisible="{Binding CullingPageVisible}"
+												Classes="primaryButton"/>
+									</StackPanel>
+								</StackPanel>
+							</Border>
+						</StackPanel>
+					</StackPanel>
+				</ScrollViewer>
+			</Grid>
+
+			<!-- REFINED FOOTER / STATUS BAR -->
+			<Border Grid.Row="2" Grid.ColumnSpan="2"
+					Background="{StaticResource SurfaceBrush}"
+					BorderBrush="{StaticResource BorderBrush}"
+					BorderThickness="0,1,0,0"
+					Padding="28,14"
+					BoxShadow="0 -1 2 0 #05000000">
+				<Grid>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*"/>
+						<ColumnDefinition Width="Auto"/>
+					</Grid.ColumnDefinitions>
+
+					<StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+						<Border Background="#10B98115"
+								CornerRadius="8"
+								Padding="12,7">
+							<StackPanel Orientation="Horizontal" Spacing="10">
+								<Ellipse Width="8" Height="8"
+										 Fill="{StaticResource AccentGreen}"
+										 VerticalAlignment="Center"/>
+								<TextBlock x:Name="ConnectionStatusText"
+										   Text="Connected"
+										   FontWeight="Medium"
+										   FontSize="13"
+										   Foreground="{StaticResource TextPrimary}"/>
+							</StackPanel>
+						</Border>
+					</StackPanel>
+
+					<StackPanel x:Name="ImportButtonsPanel"
+								Grid.Column="1"
+								Orientation="Horizontal"
+								Spacing="12">
+						<Button x:Name="CancelUploadButton"
+								Content="Cancel Upload"
+								Classes="secondaryButton"
+								IsVisible="{Binding CullingPageVisible}"/>
+						<Button x:Name="ClearSelectionButton"
+								Content="Clear Selection"
+								IsVisible="{Binding CullingPageVisible}"
+								Classes="secondaryButton"/>
+						<Button x:Name="SelectAllButton"
+								Content="Select All"
+								IsVisible="{Binding CullingPageVisible}"
+								Classes="primaryButton"/>
+						<Button x:Name="StartCullingButton"
+								Content="Start Sort/Culling"
+								IsVisible="False"
+								Classes="primaryButton"/>
+						<Button x:Name="StartButton"
+								Content="Start Ingest"
+								IsVisible="{Binding CullingPageVisible}"
+								Classes="primaryButton"/>
+						<Button x:Name="UploadButton"
+								Content="Upload"
+								IsVisible="{Binding CullingPageVisible}"
+								Classes="primaryButton"/>
+					</StackPanel>
+				</Grid>
+			</Border>
+		</Grid>
+
+		<!-- LOGIN OVERLAY (unchanged) -->
+		<Border x:Name="LoginOverlay"
+				Background="Transparent"
+				ZIndex="1000"
+				IsVisible="False"
+				IsHitTestVisible="True">
+			<ContentControl x:Name="LoginHost"
+							HorizontalAlignment="Stretch"
+							VerticalAlignment="Stretch"
+							Background="Transparent"/>
+		</Border>
+	</Grid>
+</Window>
