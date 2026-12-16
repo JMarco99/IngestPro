@@ -1,0 +1,36 @@
+{
+ "skill": "90c5cee9.9f83d5de",
+ "harness": "1.1",
+ "name": "Recent Uploads",
+ "prompt": "Upload widget for my iPhone from the Thegradstack MCP connector: recent IngestPro uploads with photographer, event, photo count and status.",
+ "look": {
+  "level": 2,
+  "style": "Status board",
+  "idea": "Which recent uploads need a look, and whose",
+  "hero": "Count of uploads that need a look, photo counts as board chips",
+  "archetype": "color-coded list",
+  "palette": "near-black ground, white ink, yellow for issues, green for done",
+  "type": "default, title 17, rows 13 over 13, 15 in extraLarge"
+ },
+ "hosts": [
+  "staff.thegradstack.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Thegradstack MCP",
+  "tools": [
+   "recent_uploads"
+  ],
+  "reads": [
+   "recent_uploads"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  }
+ ]
+}

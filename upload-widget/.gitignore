@@ -1,0 +1,7 @@
+# Sample connector data (real uploads) and checker output: keep out of the repo
+replies.json
+preview.json
+index.html
+start.js
+kept
+*.svg
