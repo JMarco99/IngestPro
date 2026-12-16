@@ -1,23 +1,31 @@
 { const call = connector.call, json = t => { try { const x = typeof t === "string" ? JSON.parse(t) : t; return typeof x === "object" ? x : null; } catch {} }, inner = d => (d && Object.keys(d).join() === "result" ? json(d.result) : null); connector.call = async (tool, input) => { const r = await call(tool, input), d = inner(r.data) ?? json(r.text) ?? (r.text[0] === "{" ? json("[" + r.text.replace(/\}\s*\n\{/g, "},{") + "]") : null) ?? r.data; return { text: r.text, data: d?.result === null && Object.keys(d).length === 1 ? null : inner(d) ?? d }; }; }
 
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
-const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light: "#F4F4F4", dark: "#2C2C2C" }, ink = { light: "#1A1A1A", dark: "#EFEFEF" }, gray = { light: "#1A1A1AB3", dark: "#EFEFEFB3" }, accent = ink, muted = { light: "#1A1A1A9E", dark: "#EFEFEF8C" } } = {}) => {
-  const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: ink, lineLimit: 1, ...o }), pill = (label, color, { icon, font = 15, ...o }) => HStack({ spacing: 6, clip: "capsule", ...o }, icon ? Icon(icon, { font: 17, weight: "semibold", color }) : null, t(label, font, "semibold", { color, padding: { trailing: icon ? 4 : 0 } }));
-  return { ground, well, ink, gray, accent, muted, t, second: (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o }),
-    main: (label, action, args, o = {}) => Button({ action, args }, pill(label, ground, { height: 40, padding: { horizontal: 16 }, background: ink, ...o })),
-    quiet: (label, action, args, o = {}) => Button({ action, args }, pill(label, ink, { height: 32, padding: { horizontal: 12 }, border: { color: { color: ink, opacity: 0.2 }, width: 1 }, ...o })),
-    round: (icon, label, action, args, o = {}) => Button({ action, args }, Icon(icon, { label, font: 17, color: gray, width: 32, height: 32, ...o })),
-    hero: (label, value, font = 34, o = {}) => VStack({ align: "leading", spacing: 2 }, t(label, 15, "regular", { color: gray }), t(value, font, "bold", { contentTransition: "numericText", accentable: true, ...o })),
-    root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, ...FULL } }; };
+// IngestPro palette (App.axaml / DesignStyles.axaml): deep teal on warm cream, one burnt-orange accent, flat.
+const GROUND = { light: "#F7F4EB", dark: "#021819" }, CARD = { light: "#FFFFFF", dark: "#022022" }, INK = { light: "#021819", dark: "#F7F4EB" };
+const GRAY = { light: "#3F4A47", dark: "#B8CCCB" }, MUTED = { light: "#6B6560", dark: "#8FAEAD" }, TEAL = { light: "#075055", dark: "#7FC4C7" };
+const LINE = { light: "#E6E0D4", dark: "#0E3A3E" }, CTA = "#C44604";
+const OK = { light: "#0B7A57", dark: "#4FC08D" }, WARN = { light: "#8A5A00", dark: "#F5A909" }, ERR = { light: "#C44604", dark: "#F08A5D" };
 
-const { well, muted, accent, t, second, hero, main, quiet, round, root } = system({ ground: "#121214", well: "#232326", ink: "#FFFFFF", gray: "#FFFFFFB3", accent: "#F4CE23", muted: "#FFFFFF8C" });
-const OK = "#5BD68A", HOST = "https://staff.thegradstack.com/", EVERY = 30, LEFT = { maxWidth: "infinity", frameAlign: "leading" };
+const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
+const second = (s, font = 15, o = {}) => t(s, font, "regular", { color: GRAY, ...o });
+const pill = (label, color, { icon, font = 15, ...o }) => HStack({ spacing: 6, ...o }, icon ? Icon(icon, { font: 17, weight: "semibold", color }) : null, t(label, font, "semibold", { color, padding: { trailing: icon ? 4 : 0 } }));
+const main = (label, action, args, o = {}) => Button({ action, args }, pill(label, "#FFFFFF", { height: 40, padding: { horizontal: 16 }, background: CTA, cornerRadius: 8, ...o }));
+const quiet = (label, action, args, o = {}) => Button({ action, args }, pill(label, TEAL, { height: 32, padding: { horizontal: 12 }, background: CARD, cornerRadius: 8, border: { color: LINE, width: 1 }, ...o }));
+const round = (icon, label, action, args, o = {}) => Button({ action, args }, Icon(icon, { label, font: 17, weight: "semibold", color: TEAL, width: 32, height: 32, ...o }));
+const hero = (label, value, font = 34, o = {}) => VStack({ align: "leading", spacing: 2 }, t(label, 15, "semibold", { color: GRAY }), t(value, font, "bold", { contentTransition: "numericText", accentable: true, ...o }));
+const root = { containerBackground: { linear: [GROUND, GROUND] }, tint: TEAL, color: INK, lineGap: 3, padding: 4, ...FULL };
+
+const HOST = "https://staff.thegradstack.com/", EVERY = 30, LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const count = (n, one, many = one + "s") => n + " " + (+n === 1 ? one : many);
 const str = v => (typeof v === "string" ? v : "");
 const num = v => (typeof v === "number" && isFinite(v) ? v : 0);
 const photos = (n, locale) => (n >= 10000 ? (Math.round(n / 100) / 10) + "K" : new Intl.NumberFormat(locale).format(n));
 const first = n => n.trim().split(/\s+/)[0] || n;
 const GOOD = /^(complete|completed|done|success|succeeded|ok|verified|uploaded|finished)$/i;
+const BROKEN = /^(failed|error|errored|aborted|cancelled|canceled)$/i;
+const tone = u => (!u.bad ? OK : u.err ? ERR : WARN);
+const glyph = u => (!u.bad ? "check-circle" : u.err ? "x-circle" : "warning-circle");
 
 const read = async (ctx, tool, input) => { const s = ctx.state; if (s.byTap && !ctx.isTap) return null; if (s.tapUntil > ctx.now) input = s.tapInput; try { const r = await connector.call(tool, input); if (s.tapInput && !s.tapUntil) s.byTap = s.tapInput = null; s.tapUntil = 0; return s.byTap && !r.text && !r.data ? null : r; } catch (e) { if (e.confirm) { s.tapUntil = ctx.now + 20000; s.tapInput = input; } else if (!e.message.endsWith("only in an action, after a tap")) throw e; s.byTap = true; return null; } };
 
@@ -30,7 +38,7 @@ const rowsOf = r => {
     const n = num(u.photos_total), on = num(u.photos_on_server), bad = num(u.photos_failed), url = str(u.upload_url), st = str(u.status);
     return { id: String(u.session_id), who: str(u.photographer) || "Unknown", ev: str(u.event) || ("Event " + str(u.eios_event_number)), no: str(u.eios_event_number),
       n, st: str(u.status_label) || st.replace(/_/g, " ") || "Unknown", bad: !(GOOD.test(st) || (n > 0 && on >= n && bad === 0)),
-      url: url.startsWith(HOST) ? url : "" };
+      err: BROKEN.test(st) || bad > 0, url: url.startsWith(HOST) ? url : "" };
   });
 };
 
@@ -53,7 +61,7 @@ widget = {
     async refresh(ctx) { ctx.isTap = true; return widget.load(ctx); },
   },
   render(ctx) {
-    const f = ctx.family, s = ctx.state, list = s.ups, small = f === "small", xl = f === "extraLarge", wide = f === "extraWide";
+    const f = ctx.family, s = ctx.state, list = s.ups, small = f === "small", wide = f === "extraWide";
     const bad = list.filter(u => u.bad).length, total = list.reduce((a, u) => a + u.n, 0);
     const stale = !!s.at && (s.byTap || ctx.now - s.at > 2 * EVERY * 60000);
     const failed = !!ctx.loadError && ctx.now - s.at > EVERY * 60000;
@@ -67,27 +75,27 @@ widget = {
     if (!list.length) {
       const [big, note, icon] = failed ? ["No uploads now", "Not loaded", "cloud-slash"] : s.byTap && !s.at ? ["Uploads", "Not loaded yet", "upload-simple"] : !s.at ? ["Opening", "One moment", "upload-simple"] : ["No uploads", "None yet", "check-circle"];
       return VStack({ ...root, align: "leading", spacing: 8 },
-        s.byTap ? null : HStack({ ...LEFT }, Icon(icon, { font: small ? 28 : 34, style: "duotone", color: "#FFFFFF", fill: accent, label: note }), Spacer(), small ? null : again),
+        s.byTap ? null : HStack({ ...LEFT }, Icon(icon, { font: small ? 28 : 34, style: "duotone", color: TEAL, fill: LINE, label: note }), Spacer(), small ? null : again),
         Spacer({ minLength: 0 }),
         hero(note, big, small ? 17 : 28, { lineLimit: 2 }),
         s.byTap ? (tapping ? main("Tap again", "refresh", null, { height: 36 }) : main("Load", "refresh", null, { height: 36, icon: "arrow-clockwise" })) : null);
     }
 
-    const mark = u => Icon(u.bad ? "warning-circle" : "check-circle", { font: 17, style: "fill", color: u.bad ? accent : OK, label: u.bad ? "Needs a look" : "Done" });
+    const mark = u => Icon(glyph(u), { font: 17, style: "fill", color: tone(u), label: !u.bad ? "Done" : u.err ? "Failed" : "Needs a look" });
     const side = u => VStack({ align: "trailing", spacing: 4, width: 72 },
-      t(photos(u.n, ctx.locale), 13, "semibold", { monospacedDigit: true, background: well, cornerRadius: 6, width: 56, height: 24, textAlign: "center" }),
+      t(photos(u.n, ctx.locale), 13, "bold", { color: TEAL, monospacedDigit: true, background: CARD, border: { color: LINE, width: 1 }, clip: "capsule", width: 60, height: 24, textAlign: "center" }),
       second(first(u.who), 13, { privacy: true, minScale: 0.7, width: 72, frameAlign: "trailing", textAlign: "trailing" }));
     const row = (u, rh) => {
       const title = t(u.ev, 13, small ? "regular" : "semibold", { lineLimit: 2, textAlign: "leading", minHeight: small ? 32 : 0, frameAlign: "topLeading", maxWidth: "infinity" });
-      const state = HStack({ spacing: 6, align: "top", ...LEFT }, mark(u), t(u.st, 13, "semibold", { color: u.bad ? accent : OK, lineLimit: small ? 2 : 1, textAlign: "leading", ...LEFT }));
+      const state = HStack({ spacing: 6, align: "top", ...LEFT }, mark(u), t(u.st, 13, "semibold", { color: tone(u), lineLimit: small ? 2 : 1, textAlign: "leading", ...LEFT }));
       if (small && s.byTap) { const line = HStack({ spacing: 6, align: "top", height: rh, frameAlign: "topLeading", ...LEFT }, mark(u), title); return u.url ? Link(u.url, line) : line; }
       if (small) return VStack({ align: "leading", spacing: 4, height: rh, frameAlign: "topLeading", ...LEFT }, u.url ? Link(u.url, title) : title, state);
       const inner = HStack({ spacing: 10, height: rh, ...LEFT }, VStack({ align: "leading", spacing: 4, ...LEFT }, title, state), side(u));
       return u.url ? Link(u.url, inner) : inner;
     };
     const headTitle = bad ? count(bad, "issue") : "All good";
-    const age = Text({ date: s.at, style: "relative" }, { font: 13, color: muted, lineLimit: 1, ...LEFT });
-    const head = Header({ height: 32, padding: { trailing: small ? 0 : room } }, stale && !small ? age : t(headTitle, small ? 15 : 17, small ? "bold" : "semibold", { contentTransition: "numericText", ...LEFT }));
+    const age = Text({ date: s.at, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT });
+    const head = Header({ height: 32, padding: { trailing: small ? 0 : room } }, stale && !small ? age : t(headTitle, small ? 15 : 17, "bold", { contentTransition: "numericText", ...LEFT }));
 
     const listOf = (h, rowMin) => {
       const n = Math.max(1, Math.floor((h - 32) / rowMin)), rh = Math.floor((h - 32) / n);
@@ -96,16 +104,16 @@ widget = {
     const withRefresh = (node, h) => small ? node : ZStack({ align: "topTrailing", height: h, ...LEFT }, node, HStack({ height: 32 }, again));
 
     if (small && s.byTap) return VStack({ ...root, spacing: 8 },
-      HStack({ spacing: 8, height: 32, ...LEFT }, tapping ? again : round("arrow-clockwise", "Load", "refresh", null, { margin: { leading: -4 } }), tapping ? null : age),
+      HStack({ spacing: 8, height: 32, ...LEFT }, tapping ? again : round("arrow-clockwise", "Load", "refresh", null, { frameAlign: "leading" }), tapping ? null : age),
       List({ id: "uploads", spacing: 0 }, list.map(u => row(u, 58))));
     if (small || f === "medium") return VStack({ ...root, spacing: 0 }, withRefresh(listOf(122, 90), 122));
     if (f === "large") return VStack({ ...root, spacing: 0 }, withRefresh(listOf(318, 70), 318));
 
-    const chartOf = h => Chart({ type: "bar", data: list.slice(0, 10).reverse().map(u => ({ x: u.no || u.id.slice(0, 4), y: u.n, color: u.bad ? accent : OK })), barRadius: 4, axisColor: muted, yAxis: false, height: h, maxWidth: "infinity", privacy: true });
+    const chartOf = h => Chart({ type: "bar", data: list.slice(0, 10).reverse().map(u => ({ x: u.no || u.id.slice(0, 4), y: u.n, color: tone(u) })), barRadius: 4, axisColor: MUTED, yAxis: false, height: h, maxWidth: "infinity", privacy: true });
     const caption = second(photos(total, ctx.locale) + " photos in " + count(list.length, "upload"), 13);
 
     if (wide) return HStack({ ...root, spacing: 32, align: "top" },
-      VStack({ align: "leading", spacing: 8, ...LEFT, maxHeight: "infinity" }, t("Photos by event", 17, "semibold", { height: 32 }), caption, Spacer({ minLength: 0 }), chartOf(220)),
+      VStack({ align: "leading", spacing: 8, ...LEFT, maxHeight: "infinity" }, t("Photos by event", 17, "bold", { height: 32 }), caption, Spacer({ minLength: 0 }), chartOf(220)),
       VStack({ spacing: 0, ...LEFT }, withRefresh(listOf(318, 70), 318)));
 
     return VStack({ ...root, align: "leading", spacing: 12 },
