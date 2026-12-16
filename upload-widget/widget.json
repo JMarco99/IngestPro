@@ -1,8 +1,8 @@
 {
- "skill": "90c5cee9.5981c31f",
+ "skill": "90c5cee9.f08ba158",
  "harness": "1.1",
  "name": "Recent Uploads",
- "prompt": "Upload widget for my iPhone from the Thegradstack MCP connector: recent IngestPro uploads with photographer, event, photo count and status. A finished upload with no failed photos is a success, also when the server check (failed_to_poll) did not run; only failed photos or a failed upload count as issues.",
+ "prompt": "Upload widget for my iPhone from the Thegradstack MCP connector: recent IngestPro uploads with photographer, event, photo count and status. A finished upload with no failed photos is a success, also when the server check (failed_to_poll) did not run; only failed photos or a failed upload count as issues. Each upload with a log report has a Log link that opens it, so I can hand it off to my computer.",
  "look": {
   "level": 2,
   "style": "IngestPro",

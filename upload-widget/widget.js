@@ -35,11 +35,11 @@ const rowsOf = r => {
   const all = d && JSON.stringify(d) === "{}" ? [] : d && d.uploads;
   if (!Array.isArray(all)) throw new Error("recent_uploads gave another shape");
   return all.filter(u => u && u.session_id).map(u => {
-    const n = num(u.photos_total), lost = num(u.photos_failed), url = str(u.upload_url), st = str(u.status);
+    const n = num(u.photos_total), lost = num(u.photos_failed), url = str(u.upload_url), log = str(u.log_url), st = str(u.status);
     const broken = BROKEN.test(st), bad = broken || lost > 0;
     return { id: String(u.session_id), who: str(u.photographer) || "Unknown", ev: str(u.event) || ("Event " + str(u.eios_event_number)), no: str(u.eios_event_number),
-      n, st: lost > 0 ? count(lost, "photo") + " failed" : broken ? (str(u.status_label) || "Failed") : "Uploaded", bad,
-      url: url.startsWith(HOST) ? url : "" };
+      n, st: lost > 0 ? lost + " failed" : broken ? (str(u.status_label) || "Failed") : "Uploaded", bad,
+      url: url.startsWith(HOST) ? url : "", log: log.startsWith(HOST) ? log : "" };
   });
 };
 
@@ -83,16 +83,24 @@ widget = {
     }
 
     const mark = u => Icon(glyph(u), { font: 17, style: "fill", color: tone(u), label: u.bad ? "Failed" : "Uploaded" });
-    const side = u => VStack({ align: "trailing", spacing: 4, width: 72 },
-      t(photos(u.n, ctx.locale), 13, "bold", { color: TEAL, monospacedDigit: true, background: CARD, border: { color: LINE, width: 1 }, clip: "capsule", width: 60, height: 24, textAlign: "center" }),
-      second(first(u.who), 13, { privacy: true, minScale: 0.7, width: 72, frameAlign: "trailing", textAlign: "trailing" }));
+    const chip = u => t(photos(u.n, ctx.locale), 13, "bold", { color: TEAL, monospacedDigit: true, background: CARD, border: { color: LINE, width: 1 }, clip: "capsule", width: 60, height: 24, textAlign: "center" });
+    const logKey = (o = {}) => HStack({ spacing: 4, height: 32, ...o }, Icon("file-text", { font: 17, weight: "semibold", color: TEAL }), t("Log", 13, "semibold", { color: TEAL }));
+    // Right column: the photo count, and under it a Log link that opens the upload's log report
+    const side = u => {
+      const col = VStack({ align: "trailing", spacing: 2, width: 72, frameAlign: "trailing" }, chip(u), u.log ? logKey() : null);
+      return u.log ? Link(u.log, col) : col;
+    };
     const row = (u, rh) => {
       const title = t(u.ev, 13, small ? "regular" : "semibold", { lineLimit: 2, textAlign: "leading", minHeight: small ? 32 : 0, frameAlign: "topLeading", maxWidth: "infinity" });
-      const state = HStack({ spacing: 6, align: "top", ...LEFT }, mark(u), t(u.st, 13, "semibold", { color: tone(u), lineLimit: small ? 2 : 1, textAlign: "leading", ...LEFT }));
+      const word = t(u.st, 13, "semibold", { color: tone(u), lineLimit: small ? 2 : 1, textAlign: "leading", fixedSize: !small });
       if (small && s.byTap) { const line = HStack({ spacing: 6, align: "top", height: rh, frameAlign: "topLeading", ...LEFT }, mark(u), title); return u.url ? Link(u.url, line) : line; }
-      if (small) return VStack({ align: "leading", spacing: 4, height: rh, frameAlign: "topLeading", ...LEFT }, u.url ? Link(u.url, title) : title, state);
-      const inner = HStack({ spacing: 10, height: rh, ...LEFT }, VStack({ align: "leading", spacing: 4, ...LEFT }, title, state), side(u));
-      return u.url ? Link(u.url, inner) : inner;
+      if (small) {
+        const state = HStack({ spacing: 6, align: "top", ...LEFT }, mark(u), t(u.st, 13, "semibold", { color: tone(u), lineLimit: 2, textAlign: "leading", ...LEFT }));
+        return VStack({ align: "leading", spacing: 4, height: rh, frameAlign: "topLeading", ...LEFT }, u.url ? Link(u.url, title) : title, state);
+      }
+      const state = HStack({ spacing: 6, ...LEFT }, mark(u), word, second("· " + first(u.who), 13, { privacy: true, ...LEFT }));
+      const body = VStack({ align: "leading", spacing: 4, height: rh, ...LEFT }, title, state);
+      return HStack({ spacing: 10, height: rh, ...LEFT }, u.url ? Link(u.url, body) : body, side(u));
     };
     const headTitle = bad ? bad + " failed" : small ? "Uploads" : count(list.length, "upload");
     const age = Text({ date: s.at, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT });
