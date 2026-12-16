@@ -5,7 +5,7 @@ const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 const GROUND = { light: "#F7F4EB", dark: "#021819" }, CARD = { light: "#FFFFFF", dark: "#022022" }, INK = { light: "#021819", dark: "#F7F4EB" };
 const GRAY = { light: "#3F4A47", dark: "#B8CCCB" }, MUTED = { light: "#6B6560", dark: "#8FAEAD" }, TEAL = { light: "#075055", dark: "#7FC4C7" };
 const LINE = { light: "#E6E0D4", dark: "#0E3A3E" }, CTA = "#C44604";
-const OK = { light: "#0B7A57", dark: "#4FC08D" }, WARN = { light: "#8A5A00", dark: "#F5A909" }, ERR = { light: "#C44604", dark: "#F08A5D" };
+const OK = { light: "#0B7A57", dark: "#4FC08D" }, ERR = { light: "#C44604", dark: "#F08A5D" };
 
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
 const second = (s, font = 15, o = {}) => t(s, font, "regular", { color: GRAY, ...o });
@@ -22,10 +22,10 @@ const str = v => (typeof v === "string" ? v : "");
 const num = v => (typeof v === "number" && isFinite(v) ? v : 0);
 const photos = (n, locale) => (n >= 10000 ? (Math.round(n / 100) / 10) + "K" : new Intl.NumberFormat(locale).format(n));
 const first = n => n.trim().split(/\s+/)[0] || n;
-const GOOD = /^(complete|completed|done|success|succeeded|ok|verified|uploaded|finished)$/i;
+// Only a failed upload or failed photos are issues. "failed_to_poll" means the server count was not checked afterwards: the upload itself went through.
 const BROKEN = /^(failed|error|errored|aborted|cancelled|canceled)$/i;
-const tone = u => (!u.bad ? OK : u.err ? ERR : WARN);
-const glyph = u => (!u.bad ? "check-circle" : u.err ? "x-circle" : "warning-circle");
+const tone = u => (u.bad ? ERR : OK);
+const glyph = u => (u.bad ? "x-circle" : "check-circle");
 
 const read = async (ctx, tool, input) => { const s = ctx.state; if (s.byTap && !ctx.isTap) return null; if (s.tapUntil > ctx.now) input = s.tapInput; try { const r = await connector.call(tool, input); if (s.tapInput && !s.tapUntil) s.byTap = s.tapInput = null; s.tapUntil = 0; return s.byTap && !r.text && !r.data ? null : r; } catch (e) { if (e.confirm) { s.tapUntil = ctx.now + 20000; s.tapInput = input; } else if (!e.message.endsWith("only in an action, after a tap")) throw e; s.byTap = true; return null; } };
 
@@ -35,21 +35,22 @@ const rowsOf = r => {
   const all = d && JSON.stringify(d) === "{}" ? [] : d && d.uploads;
   if (!Array.isArray(all)) throw new Error("recent_uploads gave another shape");
   return all.filter(u => u && u.session_id).map(u => {
-    const n = num(u.photos_total), on = num(u.photos_on_server), bad = num(u.photos_failed), url = str(u.upload_url), st = str(u.status);
+    const n = num(u.photos_total), lost = num(u.photos_failed), url = str(u.upload_url), st = str(u.status);
+    const broken = BROKEN.test(st), bad = broken || lost > 0;
     return { id: String(u.session_id), who: str(u.photographer) || "Unknown", ev: str(u.event) || ("Event " + str(u.eios_event_number)), no: str(u.eios_event_number),
-      n, st: str(u.status_label) || st.replace(/_/g, " ") || "Unknown", bad: !(GOOD.test(st) || (n > 0 && on >= n && bad === 0)),
-      err: BROKEN.test(st) || bad > 0, url: url.startsWith(HOST) ? url : "" };
+      n, st: lost > 0 ? count(lost, "photo") + " failed" : broken ? (str(u.status_label) || "Failed") : "Uploaded", bad,
+      url: url.startsWith(HOST) ? url : "" };
   });
 };
 
 widget = {
   layout: 2,
-  initialState: { ups: [], at: 0, byTap: null, tapUntil: 0, tapInput: null },
+  initialState: { rows: [], at: 0, byTap: null, tapUntil: 0, tapInput: null },
   refreshMinutes: EVERY,
   async load(ctx) {
     const r = await read(ctx, "recent_uploads", { limit: 20 });
     if (!r) return;
-    ctx.state.ups = rowsOf(r).slice(0, 20);
+    ctx.state.rows = rowsOf(r).slice(0, 20);
     ctx.state.at = ctx.now;
   },
   timeline(ctx) {
@@ -61,7 +62,7 @@ widget = {
     async refresh(ctx) { ctx.isTap = true; return widget.load(ctx); },
   },
   render(ctx) {
-    const f = ctx.family, s = ctx.state, list = s.ups, small = f === "small", wide = f === "extraWide";
+    const f = ctx.family, s = ctx.state, list = s.rows ?? [], small = f === "small", wide = f === "extraWide";
     const bad = list.filter(u => u.bad).length, total = list.reduce((a, u) => a + u.n, 0);
     const stale = !!s.at && (s.byTap || ctx.now - s.at > 2 * EVERY * 60000);
     const failed = !!ctx.loadError && ctx.now - s.at > EVERY * 60000;
@@ -81,7 +82,7 @@ widget = {
         s.byTap ? (tapping ? main("Tap again", "refresh", null, { height: 36 }) : main("Load", "refresh", null, { height: 36, icon: "arrow-clockwise" })) : null);
     }
 
-    const mark = u => Icon(glyph(u), { font: 17, style: "fill", color: tone(u), label: !u.bad ? "Done" : u.err ? "Failed" : "Needs a look" });
+    const mark = u => Icon(glyph(u), { font: 17, style: "fill", color: tone(u), label: u.bad ? "Failed" : "Uploaded" });
     const side = u => VStack({ align: "trailing", spacing: 4, width: 72 },
       t(photos(u.n, ctx.locale), 13, "bold", { color: TEAL, monospacedDigit: true, background: CARD, border: { color: LINE, width: 1 }, clip: "capsule", width: 60, height: 24, textAlign: "center" }),
       second(first(u.who), 13, { privacy: true, minScale: 0.7, width: 72, frameAlign: "trailing", textAlign: "trailing" }));
@@ -93,7 +94,7 @@ widget = {
       const inner = HStack({ spacing: 10, height: rh, ...LEFT }, VStack({ align: "leading", spacing: 4, ...LEFT }, title, state), side(u));
       return u.url ? Link(u.url, inner) : inner;
     };
-    const headTitle = bad ? count(bad, "issue") : "All good";
+    const headTitle = bad ? bad + " failed" : small ? "Uploads" : count(list.length, "upload");
     const age = Text({ date: s.at, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT });
     const head = Header({ height: 32, padding: { trailing: small ? 0 : room } }, stale && !small ? age : t(headTitle, small ? 15 : 17, "bold", { contentTransition: "numericText", ...LEFT }));
 
@@ -110,7 +111,7 @@ widget = {
     if (f === "large") return VStack({ ...root, spacing: 0 }, withRefresh(listOf(318, 70), 318));
 
     const chartOf = h => Chart({ type: "bar", data: list.slice(0, 10).reverse().map(u => ({ x: u.no || u.id.slice(0, 4), y: u.n, color: tone(u) })), barRadius: 4, axisColor: MUTED, yAxis: false, height: h, maxWidth: "infinity", privacy: true });
-    const caption = second(photos(total, ctx.locale) + " photos in " + count(list.length, "upload"), 13);
+    const caption = second(photos(total, ctx.locale) + " photos uploaded", 13);
 
     if (wide) return HStack({ ...root, spacing: 32, align: "top" },
       VStack({ align: "leading", spacing: 8, ...LEFT, maxHeight: "infinity" }, t("Photos by event", 17, "bold", { height: 32 }), caption, Spacer({ minLength: 0 }), chartOf(220)),
@@ -122,14 +123,14 @@ widget = {
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
-    circular: ctx => { const s = ctx.state, bad = s.ups.filter(u => u.bad).length;
-      return VStack({ spacing: 0 }, Icon(bad ? "warning-circle" : "upload-simple", { font: 16, label: bad ? "Uploads with issues" : "Uploads" }), Text(s.at ? String(bad) : "–", { font: 20, weight: "bold", lineLimit: 1, minScale: 0.6 })); },
-    rectangular: ctx => { const s = ctx.state, bad = s.ups.filter(u => u.bad).length, u = s.ups[0];
+    circular: ctx => { const s = ctx.state, rows = s.rows ?? [], bad = rows.filter(u => u.bad).length;
+      return VStack({ spacing: 0 }, Icon(bad ? "x-circle" : "upload-simple", { font: 16, label: bad ? "Failed uploads" : "Uploads" }), Text(!s.at ? "–" : String(bad ? bad : rows.length), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.6 })); },
+    rectangular: ctx => { const s = ctx.state, rows = s.rows ?? [], bad = rows.filter(u => u.bad).length, u = rows[0];
       return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
         Text("Uploads", { font: 15, weight: "semibold" }),
-        Text(!s.at ? "Not loaded yet" : bad ? count(bad, "issue") : "All good", { font: 15, lineLimit: 1, minScale: 0.6 }),
+        Text(!s.at ? "Not loaded yet" : bad ? count(bad, "failed", "failed") : "All uploaded", { font: 15, lineLimit: 1, minScale: 0.6 }),
         u ? Text(first(u.who) + " · " + photos(u.n, ctx.locale) + " photos", { font: 15, color: "secondary", lineLimit: 1, privacy: true }) : null); },
-    inline: ctx => { const s = ctx.state, bad = s.ups.filter(u => u.bad).length;
-      return Text(!s.at ? "Uploads" : bad ? "Uploads: " + count(bad, "issue") : "Uploads all good"); },
+    inline: ctx => { const s = ctx.state, rows = s.rows ?? [], bad = rows.filter(u => u.bad).length;
+      return Text(!s.at ? "Uploads" : bad ? "Uploads: " + bad + " failed" : "Uploads all through"); },
   },
 };
