@@ -1,13 +1,13 @@
 {
- "skill": "90c5cee9.f08ba158",
+ "skill": "a2283bac.ee4d6d20",
  "harness": "1.1",
  "name": "Recent Uploads",
- "prompt": "Upload widget for my iPhone from the Thegradstack MCP connector: recent IngestPro uploads with photographer, event, photo count and status. A finished upload with no failed photos is a success, also when the server check (failed_to_poll) did not run; only failed photos or a failed upload count as issues. Each upload with a log report has a Log link that opens it, so I can hand it off to my computer.",
+ "prompt": "Upload widget for my iPhone from the Thegradstack MCP connector: recent IngestPro uploads with photographer, event, photo count and status. A finished upload with no failed photos is a success, also when the server check (failed_to_poll) did not run; only failed photos or a failed upload count as issues. Each upload with a log report has a Log link that opens it, so I can hand it off to my computer. A filter switches between the past hour, day and month, so the list stays short.",
  "look": {
   "level": 2,
   "style": "IngestPro",
-  "idea": "Which recent uploads went through, and which failed",
-  "hero": "Count of uploads, or of failed ones, photo counts as round chips",
+  "idea": "Which uploads in the chosen span went through, and which failed",
+  "hero": "Count of uploads in the span, or of failed ones, on a tap-to-switch range picker; photo counts as round chips",
   "archetype": "color-coded list",
   "palette": "IngestPro: deep teal on warm cream (dark: cream on deep teal), burnt-orange accent, green done, orange failed",
   "type": "default, bold headings and numbers, semibold labels, regular body, rows 13 over 13"
@@ -31,6 +31,11 @@
    "kind": "poll",
    "origin": "inferred",
    "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
   }
  ]
 }
