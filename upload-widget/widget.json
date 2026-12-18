@@ -1,5 +1,5 @@
 {
- "skill": "ac03dee0.39364440",
+ "skill": "ac03dee0.77c9e9c1",
  "harness": "1.1",
  "name": "Recent Uploads",
  "prompt": "Upload widget for my iPhone from the Thegradstack MCP connector: recent IngestPro uploads with photographer, event, photo count and status. A finished upload with no failed photos is a success, also when the server check (failed_to_poll) did not run; failed photos or a failed status (such as complete_with_failures, Finished with failures, or stalled) count as issues and show as failed, never as Uploaded. Each upload with a log report has a Log link that opens it, so I can hand it off to my computer. A filter switches between the past hour, day and month, so the list stays short.",

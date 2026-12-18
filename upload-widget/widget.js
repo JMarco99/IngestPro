@@ -36,10 +36,10 @@ const HOUR = 3600000;
 const SPANS = { hour: { ms: HOUR, word: "hour", short: "1h" }, day: { ms: 24 * HOUR, word: "day", short: "24h" }, month: { ms: 30 * 24 * HOUR, word: "month", short: "30d" } };
 const ORDER = ["hour", "day", "month"];
 const view = ctx => {
-  const s = ctx.state, all = s.list ?? [], key = SPANS[s.span] ? s.span : "day", span = SPANS[key];
+  const s = ctx.state, all = s.uploads ?? [], key = SPANS[s.span] ? s.span : "day", span = SPANS[key];
   const shown = all.filter(u => u.at && ctx.now - u.at < span.ms);
   // The oldest kept upload is inside the span and more were left out: the true count may be higher
-  const plus = s.more && shown.length > 0 && shown.length === all.length ? "+" : "";
+  const plus = s.extra && shown.length > 0 && shown.length === all.length ? "+" : "";
   const bad = shown.filter(u => u.bad).length;
   return { all, key, span, shown, bad, n: shown.length + plus };
 };
@@ -63,15 +63,15 @@ const rowsOf = r => {
 
 widget = {
   layout: 2,
-  initialState: { list: [], more: false, span: "day", at: 0, byTap: null, tapUntil: 0, tapInput: null },
+  initialState: { uploads: [], extra: false, span: "day", loadedAt: 0, byTap: null, tapUntil: 0, tapInput: null },
   refreshMinutes: EVERY,
   async load(ctx) {
     const r = await read(ctx, "recent_uploads", { limit: ASK });
     if (!r) return;
     const rows = rowsOf(r);
-    ctx.state.list = rows.slice(0, KEEP);
-    ctx.state.more = rows.length > KEEP;
-    ctx.state.at = ctx.now;
+    ctx.state.uploads = rows.slice(0, KEEP);
+    ctx.state.extra = rows.length > KEEP;
+    ctx.state.loadedAt = ctx.now;
   },
   // A row leaves the span when it gets too old: a picture at each such moment, the next few
   timeline(ctx) {
@@ -89,8 +89,8 @@ widget = {
     const f = ctx.family, s = ctx.state, small = f === "small", wide = f === "extraWide", large = f === "large";
     // Small has no room for the filter: it pages through all recent uploads
     const v = view(ctx), list = small ? v.all : v.shown, total = list.reduce((a, u) => a + u.n, 0);
-    const stale = !!s.at && (s.byTap || ctx.now - s.at > 2 * EVERY * 60000);
-    const failed = !!ctx.loadError && ctx.now - s.at > EVERY * 60000;
+    const stale = !!s.loadedAt && (s.byTap || ctx.now - s.loadedAt > 2 * EVERY * 60000);
+    const failed = !!ctx.loadError && ctx.now - s.loadedAt > EVERY * 60000;
     const tapping = s.tapUntil > ctx.now;
     const again = s.byTap
       ? (tapping ? main("Tap again", "refresh", null, { height: 32, width: 92, padding: 0, font: 13 }) : quiet("Load", "refresh", null, { icon: "arrow-clockwise", height: 32, width: 92, padding: 0, font: 13 }))
@@ -99,7 +99,7 @@ widget = {
 
     // Nothing loaded at all: not loaded, failed, nothing there
     if (!v.all.length) {
-      const [big, note, icon] = failed ? ["No uploads now", "Not loaded", "cloud-slash"] : s.byTap && !s.at ? ["Uploads", "Not loaded yet", "upload-simple"] : !s.at ? ["Opening", "One moment", "upload-simple"] : ["No uploads", "None yet", "check-circle"];
+      const [big, note, icon] = failed ? ["No uploads now", "Not loaded", "cloud-slash"] : s.byTap && !s.loadedAt ? ["Uploads", "Not loaded yet", "upload-simple"] : !s.loadedAt ? ["Opening", "One moment", "upload-simple"] : ["No uploads", "None yet", "check-circle"];
       return VStack({ ...root, align: "leading", spacing: 8 },
         s.byTap ? null : HStack({ ...LEFT }, Icon(icon, { font: small ? 28 : 34, style: "duotone", color: TEAL, fill: LINE, label: note }), Spacer(), small ? null : again),
         Spacer({ minLength: 0 }),
@@ -115,7 +115,7 @@ widget = {
     const seg = k => { const on = k === v.key;
       return Button({ action: "setSpan", args: { to: k }, label: SAY[k][on ? 1 : 0] }, t(NAMES[k], 13, on ? "bold" : "semibold", { color: on ? GROUND : TEAL, width: shortNames ? 44 : 64, height: 32, textAlign: "center", background: on ? TEAL : CARD, border: { color: on ? TEAL : LINE, width: 1 }, cornerRadius: 8 })); };
     const segs = HStack({ spacing: 4, height: 32, ...LEFT }, ORDER.map(seg));
-    const age = Text({ date: s.at, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, fixedSize: true });
+    const age = Text({ date: s.loadedAt, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, fixedSize: true });
     const corner = HStack({ height: 32 }, again);
     const withCorner = (node, h) => small ? node : ZStack({ align: "topTrailing", height: h, ...LEFT }, node, corner);
     const tally = (v.bad ? v.bad + " failed of " + v.n : count(v.n, "upload")) + " in the past " + v.span.word;
@@ -158,7 +158,7 @@ widget = {
     const allBad = v.all.filter(u => u.bad).length;
     const smallHead = t(allBad ? allBad + " failed" : "Uploads", 15, "bold", { minScale: 0.8, contentTransition: "numericText", ...LEFT });
     const headOf = node => Header({ height: 32, padding: { trailing: small ? 0 : room } }, node);
-    const ageHead = Text({ date: s.at, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT });
+    const ageHead = Text({ date: s.loadedAt, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT });
     const countHead = t(v.bad ? v.bad + " failed of " + v.n : count(v.n, "upload"), 17, "bold", { minScale: 0.8, contentTransition: "numericText", ...LEFT });
     const listOf = (h, rowMin, top, pad = true) => {
       const n = Math.max(1, Math.floor((h - 32) / rowMin)), rh = Math.floor((h - 32) / n);
@@ -175,7 +175,7 @@ widget = {
     };
 
     if (small && s.byTap) return VStack({ ...root, spacing: 8 },
-      HStack({ spacing: 8, height: 32, ...LEFT }, tapping ? again : round("arrow-clockwise", "Load", "refresh", null, { frameAlign: "leading" }), tapping ? null : Text({ date: s.at, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT })),
+      HStack({ spacing: 8, height: 32, ...LEFT }, tapping ? again : round("arrow-clockwise", "Load", "refresh", null, { frameAlign: "leading" }), tapping ? null : Text({ date: s.loadedAt, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT })),
       List({ id: "uploads", spacing: 0 }, list.map(u => row(u, 58))));
     if (small) return VStack({ ...root, spacing: 0 }, listOf(122, 90, smallHead));
     // Medium: the segments lead the header line; when the data is old, its age stands there instead
@@ -199,13 +199,13 @@ widget = {
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
     circular: ctx => { const s = ctx.state, v = view(ctx);
-      return VStack({ spacing: 0 }, Icon(v.bad ? "x-circle" : "upload-simple", { font: 16, label: v.bad ? "Failed uploads" : "Uploads" }), Text(!s.at ? "–" : String(v.bad ? v.bad : v.n), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.6 })); },
+      return VStack({ spacing: 0 }, Icon(v.bad ? "x-circle" : "upload-simple", { font: 16, label: v.bad ? "Failed uploads" : "Uploads" }), Text(!s.loadedAt ? "–" : String(v.bad ? v.bad : v.n), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.6 })); },
     rectangular: ctx => { const s = ctx.state, v = view(ctx), u = v.shown[0];
       return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
         Text("Uploads, past " + v.span.word, { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.6 }),
-        Text(!s.at ? "Not loaded yet" : v.bad ? v.bad + " failed of " + v.n : v.n ? v.n + " all uploaded" : "None", { font: 15, lineLimit: 1, minScale: 0.6 }),
+        Text(!s.loadedAt ? "Not loaded yet" : v.bad ? v.bad + " failed of " + v.n : v.n ? v.n + " all uploaded" : "None", { font: 15, lineLimit: 1, minScale: 0.6 }),
         u ? Text(first(u.who) + " · " + photos(u.n, ctx.locale) + " photos", { font: 15, color: "secondary", lineLimit: 1, privacy: true }) : null); },
     inline: ctx => { const s = ctx.state, v = view(ctx);
-      return Text(!s.at ? "Uploads" : v.bad ? "Uploads: " + v.bad + " failed" : "Uploads: " + v.n + " / " + v.span.short); },
+      return Text(!s.loadedAt ? "Uploads" : v.bad ? "Uploads: " + v.bad + " failed" : "Uploads: " + v.n + " / " + v.span.short); },
   },
 };
