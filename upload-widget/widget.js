@@ -23,8 +23,11 @@ const str = v => (typeof v === "string" ? v : "");
 const num = v => (typeof v === "number" && isFinite(v) ? v : 0);
 const photos = (n, locale) => (n >= 10000 ? (Math.round(n / 100) / 10) + "K" : new Intl.NumberFormat(locale).format(n));
 const first = n => n.trim().split(/\s+/)[0] || n;
-// Only a failed upload or failed photos are issues. "failed_to_poll" means the server count was not checked afterwards: the upload itself went through.
-const BROKEN = /^(failed|error|errored|aborted|cancelled|canceled)$/i;
+// Issues: failed photos, or a status that names a failure ("complete_with_failures", "stalled").
+// "failed_to_poll" means the server count was not checked afterwards: the upload itself went through.
+const OK_STATUS = /^(failed_to_poll|complete|completed|done|success|succeeded|uploaded|finished)$/i;
+const BROKEN = /fail|error|stall|abort|cancel|incomplete|partial|timeout|timed_out/i;
+const SHORT = { complete_with_failures: "Had failures", stalled: "Stalled" };
 const tone = u => (u.bad ? ERR : OK);
 const glyph = u => (u.bad ? "x-circle" : "check-circle");
 
@@ -50,9 +53,9 @@ const rowsOf = r => {
   if (!Array.isArray(all)) throw new Error("recent_uploads gave another shape");
   return all.filter(u => u && u.session_id).map(u => {
     const n = num(u.photos_total), lost = num(u.photos_failed), url = str(u.upload_url), log = str(u.log_url), st = str(u.status);
-    const broken = BROKEN.test(st), bad = broken || lost > 0;
+    const broken = !OK_STATUS.test(st) && BROKEN.test(st), bad = broken || lost > 0;
     return { id: String(u.session_id), who: str(u.photographer) || "Unknown", ev: str(u.event) || ("Event " + str(u.eios_event_number)),
-      n, st: lost > 0 ? lost + " failed" : broken ? (str(u.status_label) || "Failed") : "Uploaded", bad,
+      n, st: lost > 0 ? lost + " failed" : broken ? (SHORT[st.toLowerCase()] || str(u.status_label) || "Failed") : "Uploaded", bad,
       at: Date.parse(str(u.finished_at) || str(u.started_at)) || 0,
       url: url.startsWith(HOST) ? url : "", log: log.startsWith(HOST) ? log : "" };
   }).sort((a, b) => b.at - a.at);
