@@ -54,7 +54,7 @@ const rowsOf = r => {
   return all.filter(u => u && u.session_id).map(u => {
     const n = num(u.photos_total), lost = num(u.photos_failed), url = str(u.upload_url), log = str(u.log_url), st = str(u.status);
     const broken = !OK_STATUS.test(st) && BROKEN.test(st), bad = broken || lost > 0;
-    return { id: String(u.session_id), who: str(u.photographer) || "Unknown", ev: str(u.event) || ("Event " + str(u.eios_event_number)),
+    return { id: String(u.session_id), num: str(u.eios_event_number), who: str(u.photographer) || "Unknown", ev: str(u.event) || ("Event " + str(u.eios_event_number)),
       n, st: lost > 0 ? lost + " failed" : broken ? (SHORT[st.toLowerCase()] || str(u.status_label) || "Failed") : "Uploaded", bad,
       at: Date.parse(str(u.finished_at) || str(u.started_at)) || 0,
       url: url.startsWith(HOST) ? url : "", log: log.startsWith(HOST) ? log : "" };
@@ -132,7 +132,7 @@ widget = {
       return u.log ? Link(u.log, col) : col;
     };
     const row = (u, rh) => {
-      const title = t(u.ev, 13, small ? "regular" : "semibold", { lineLimit: 2, textAlign: "leading", frameAlign: "topLeading", maxWidth: "infinity" });
+      const title = t(!small && u.num ? "#" + u.num + " · " + u.ev : u.ev, 13, small ? "regular" : "semibold", { lineLimit: 2, textAlign: "leading", frameAlign: "topLeading", maxWidth: "infinity" });
       if (small && s.byTap) return HStack({ spacing: 6, align: "top", height: rh, frameAlign: "topLeading", ...LEFT }, mark(u), title);
       if (small) return VStack({ align: "leading", spacing: 4, height: rh, frameAlign: "topLeading", ...LEFT }, title,
         HStack({ spacing: 6, align: "top", ...LEFT }, mark(u), t(u.st, 13, "semibold", { color: tone(u), lineLimit: 2, textAlign: "leading", ...LEFT })));
